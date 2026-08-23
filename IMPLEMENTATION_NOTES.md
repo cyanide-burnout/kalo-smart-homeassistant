@@ -422,14 +422,23 @@ instance. Read paths only — nothing below exercised a write.
   plotted on its own and never reaches long-term statistics. Added
   `sensor.<room>_temperature`.
 
-### Still untested — every write
+### Writes
 
-1. Does a 0.5 °C setpoint hold, and does the schedule switch flip to off?
+`climate.set_temperature` **works end to end from Home Assistant** (confirmed
+2026-08-23). That exercises the whole write path — the bare-number body, the
+room-level endpoint, the optimistic update and the immediate refresh — so the
+plumbing every other write shares is now proven, not just mocked.
+
+Still open:
+
+1. Does the setpoint write pause the room's schedule, as the protocol-level
+   testing said it does? The switch flipping to `off` is the observable.
 2. Does turning the schedule back on restore scheduled operation immediately,
    or only at the next transition?
 3. Does `climate.turn_off` work, and does `turn_on` (a setpoint re-write)
-   actually undo it? **This is the least-validated write in the integration** —
-   `operational-mode` has never been exercised live in either direction.
+   actually undo it? **This is now the least-validated write in the
+   integration** — `operational-mode` has never been exercised live in either
+   direction.
 4. Child lock and open-window detection.
 5. Does the token survive hours of polling without a reauth prompt?
 6. Does long-running polling at the selected interval stay stable without rate
