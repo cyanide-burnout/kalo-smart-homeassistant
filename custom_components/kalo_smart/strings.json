@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to KALO Smart",
+        "description": "Sign in with the same email address and password you use in the KALO Smart app. This is an unofficial integration and uses KALO's undocumented cloud API.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address of your KALO Smart account.",
+          "password": "Your KALO Smart password. It is sent to Amazon Cognito as an SRP proof and stored only in this config entry."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate KALO Smart",
+        "description": "KALO rejected the stored credentials for {email}. Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the KALO cloud. Try again in a moment.",
+      "invalid_auth": "That email address and password combination was rejected.",
+      "no_room_groups": "Sign-in worked, but this account has no KALO home with rooms in it.",
+      "unsupported_challenge": "This account needs a sign-in step (such as multi-factor authentication or a password change) that this integration cannot perform. Complete it in the KALO Smart app first.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This KALO Smart account is already configured.",
+      "reauth_successful": "KALO Smart was re-authenticated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "KALO Smart options",
+        "description": "KALO offers no push channel, so Home Assistant only learns about changes when it asks. Pick how often it should ask in the background. Anything you change from Home Assistant refreshes immediately in every mode, so this setting only affects how quickly Home Assistant notices changes made elsewhere — in the KALO app, by the schedule, or at the radiator itself.",
+        "data": {
+          "update_mode": "Update mode"
+        },
+        "data_description": {
+          "update_mode": "On demand only means no background traffic at all: state is refreshed at startup, after every change you make, and whenever you call homeassistant.update_entity."
+        }
+      }
+    }
+  },
+  "selector": {
+    "update_mode": {
+      "options": {
+        "on_demand": "On demand only",
+        "300": "Every 5 minutes",
+        "900": "Every 15 minutes",
+        "1800": "Every 30 minutes (recommended)",
+        "3600": "Every 60 minutes"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "window_open": {
+        "name": "Window"
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "device_temperature": {
+        "name": "Device temperature"
+      },
+      "device_target_temperature": {
+        "name": "Device reported target"
+      },
+      "device_humidity": {
+        "name": "Device humidity"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Schedule"
+      },
+      "window_detection": {
+        "name": "Open window detection"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_expired": {
+      "message": "KALO rejected the stored credentials. Re-authenticate the integration."
+    },
+    "cannot_turn_on": {
+      "message": "This room has no target temperature to restore, so it cannot be switched back on. Set a temperature, or turn the schedule back on."
+    },
+    "challenge_required": {
+      "message": "KALO requires the sign-in step \"{challenge}\", which this integration cannot perform. Complete it in the KALO Smart app."
+    },
+    "invalid_auth": {
+      "message": "That email address and password combination was rejected by KALO."
+    },
+    "rate_limited": {
+      "message": "The KALO cloud is rate limiting this account. Try again shortly."
+    },
+    "room_unavailable": {
+      "message": "This room is no longer reported by the KALO cloud."
+    },
+    "temperature_out_of_range": {
+      "message": "{value} °C is outside the range this room allows ({min}–{max} °C)."
+    },
+    "unsupported_hvac_mode": {
+      "message": "KALO rooms only support heat and off; \"{mode}\" is not available."
+    },
+    "write_failed": {
+      "message": "The KALO cloud rejected the change (HTTP {status}): {detail}"
+    }
+  },
+  "common": {
+    "usage_type_bathroom": "Bathroom",
+    "usage_type_bedroom": "Bedroom",
+    "usage_type_childrens_room": "Children's room",
+    "usage_type_corridor": "Corridor",
+    "usage_type_dining_room": "Dining room",
+    "usage_type_kitchen": "Kitchen",
+    "usage_type_living_room": "Living room",
+    "usage_type_office": "Office",
+    "usage_type_other": "Room"
+  }
+}

@@ -1,0 +1,54 @@
+[project]
+name = "kalo-smart-homeassistant"
+version = "0.3.1"
+description = "Unofficial Home Assistant integration for KALO Smart (beyonnex Homer cloud API)"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = [
+    "pytest-homeassistant-custom-component",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = [
+    "live: talks to the real KALO cloud; needs KALO_EMAIL/KALO_PASSWORD (opt in with -m live)",
+]
+norecursedirs = [".venv", "custom_components/kalo_smart/api"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+# The vendored client is kept byte-identical to its upstream repository.
+exclude = ["custom_components/kalo_smart/api"]
+
+[tool.ruff.lint]
+# Curated to sit close to what Home Assistant core enforces, rather than
+# "ALL" — which flags the framework's own signatures (unused `hass`, boolean
+# `**kwargs` switch arguments) as errors.
+select = [
+    "A", "ASYNC", "B", "BLE", "C4", "COM818", "D", "DTZ", "E", "F", "FLY", "FURB",
+    "G", "I", "ICN", "INP", "ISC", "LOG", "N", "PERF", "PGH", "PIE", "PL",
+    "PT", "PYI", "RET", "RSE", "RUF", "S", "SIM", "SLF", "SLOT", "T20", "TID",
+    "TRY", "UP", "W",
+]
+ignore = [
+    "D203",    # incompatible with D211
+    "D213",    # incompatible with D212
+    "ISC001",  # conflicts with the formatter
+    "TRY003",  # user-facing messages come from HA translation keys
+    "TRY300",  # reads worse for the flows here
+    "EM101",
+    "EM102",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Vendored verbatim from kalo-smart-client; linted in its own repository.
+"custom_components/kalo_smart/api/*" = ["ALL"]
+"tests/*" = [
+    "D", "S101", "S105", "SLF001", "PLR2004", "PLR0913", "PLR0917", "PLR0911",
+]

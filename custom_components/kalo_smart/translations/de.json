@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit KALO Smart verbinden",
+        "description": "Melde dich mit der E-Mail-Adresse und dem Passwort deines KALO-Smart-Kontos an. Dies ist eine inoffizielle Integration; sie nutzt die undokumentierte Cloud-API von KALO.",
+        "data": {
+          "email": "E-Mail-Adresse",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse deines KALO-Smart-Kontos.",
+          "password": "Dein KALO-Smart-Passwort. Es wird als SRP-Nachweis an Amazon Cognito gesendet und nur in diesem Konfigurationseintrag gespeichert."
+        }
+      },
+      "reauth_confirm": {
+        "title": "KALO Smart erneut anmelden",
+        "description": "KALO hat die gespeicherten Zugangsdaten für {email} abgelehnt. Bitte gib das Passwort erneut ein.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die KALO-Cloud ist nicht erreichbar. Bitte versuche es gleich noch einmal.",
+      "invalid_auth": "Diese Kombination aus E-Mail-Adresse und Passwort wurde abgelehnt.",
+      "no_room_groups": "Die Anmeldung hat funktioniert, aber zu diesem Konto gehört keine Wohnung mit Räumen.",
+      "unsupported_challenge": "Für dieses Konto ist ein Anmeldeschritt nötig (z. B. Zwei-Faktor-Authentifizierung oder eine Passwortänderung), den diese Integration nicht ausführen kann. Schließe ihn zuerst in der KALO-Smart-App ab.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Dieses KALO-Smart-Konto ist bereits eingerichtet.",
+      "reauth_successful": "KALO Smart wurde erfolgreich neu angemeldet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "KALO-Smart-Optionen",
+        "description": "KALO bietet keinen Push-Kanal; Home Assistant erfährt von Änderungen also nur, wenn es nachfragt. Lege hier fest, wie oft im Hintergrund nachgefragt wird. Was du selbst in Home Assistant änderst, wird in jedem Modus sofort aktualisiert — diese Einstellung bestimmt nur, wie schnell Home Assistant Änderungen von anderer Seite bemerkt: in der KALO-App, durch den Zeitplan oder direkt am Heizkörper.",
+        "data": {
+          "update_mode": "Aktualisierungsmodus"
+        },
+        "data_description": {
+          "update_mode": "„Nur bei Bedarf“ erzeugt keinerlei Hintergrundverkehr: Der Zustand wird beim Start abgerufen, nach jeder von dir ausgelösten Änderung und immer dann, wenn du homeassistant.update_entity aufrufst."
+        }
+      }
+    }
+  },
+  "selector": {
+    "update_mode": {
+      "options": {
+        "on_demand": "Nur bei Bedarf",
+        "300": "Alle 5 Minuten",
+        "900": "Alle 15 Minuten",
+        "1800": "Alle 30 Minuten (empfohlen)",
+        "3600": "Alle 60 Minuten"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "window_open": {
+        "name": "Fenster"
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "humidity": {
+        "name": "Luftfeuchtigkeit"
+      },
+      "device_temperature": {
+        "name": "Gerätetemperatur"
+      },
+      "device_target_temperature": {
+        "name": "Vom Gerät gemeldete Zieltemperatur"
+      },
+      "device_humidity": {
+        "name": "Luftfeuchtigkeit am Gerät"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Zeitplan"
+      },
+      "window_detection": {
+        "name": "Fenster-offen-Erkennung"
+      },
+      "child_lock": {
+        "name": "Kindersicherung"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_expired": {
+      "message": "KALO hat die gespeicherten Zugangsdaten abgelehnt. Bitte melde die Integration erneut an."
+    },
+    "cannot_turn_on": {
+      "message": "Für diesen Raum ist keine Zieltemperatur hinterlegt, die wiederhergestellt werden könnte. Stelle eine Temperatur ein oder aktiviere den Zeitplan."
+    },
+    "challenge_required": {
+      "message": "KALO verlangt den Anmeldeschritt „{challenge}“, den diese Integration nicht ausführen kann. Schließe ihn in der KALO-Smart-App ab."
+    },
+    "invalid_auth": {
+      "message": "Diese Kombination aus E-Mail-Adresse und Passwort wurde von KALO abgelehnt."
+    },
+    "rate_limited": {
+      "message": "Die KALO-Cloud drosselt dieses Konto gerade. Bitte versuche es in Kürze erneut."
+    },
+    "room_unavailable": {
+      "message": "Dieser Raum wird von der KALO-Cloud nicht mehr gemeldet."
+    },
+    "temperature_out_of_range": {
+      "message": "{value} °C liegt außerhalb des für diesen Raum zulässigen Bereichs ({min}–{max} °C)."
+    },
+    "unsupported_hvac_mode": {
+      "message": "KALO-Räume unterstützen nur Heizen und Aus; „{mode}“ ist nicht verfügbar."
+    },
+    "write_failed": {
+      "message": "Die KALO-Cloud hat die Änderung abgelehnt (HTTP {status}): {detail}"
+    }
+  },
+  "common": {
+    "usage_type_bathroom": "Badezimmer",
+    "usage_type_bedroom": "Schlafzimmer",
+    "usage_type_childrens_room": "Kinderzimmer",
+    "usage_type_corridor": "Flur",
+    "usage_type_dining_room": "Esszimmer",
+    "usage_type_kitchen": "Küche",
+    "usage_type_living_room": "Wohnzimmer",
+    "usage_type_office": "Arbeitszimmer",
+    "usage_type_other": "Raum"
+  }
+}

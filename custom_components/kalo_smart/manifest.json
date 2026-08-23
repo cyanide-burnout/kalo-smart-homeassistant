@@ -1,0 +1,14 @@
+{
+  "domain": "kalo_smart",
+  "name": "KALO Smart",
+  "codeowners": [
+    "@cyanide-burnout"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/cyanide-burnout/kalo-smart-homeassistant",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/cyanide-burnout/kalo-smart-homeassistant/issues",
+  "requirements": [],
+  "version": "0.3.1"
+}
