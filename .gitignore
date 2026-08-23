@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 .venv/
@@ -6,4 +7,22 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Credentials. The live tests read KALO_EMAIL / KALO_PASSWORD from the
+# environment; never let a dotenv holding them get committed.
+.env
+.env.*
+!.env.example
+
+# Protocol research artefacts. Captured API responses carry real room and
+# device identifiers, and the app package is not ours to redistribute.
+captures/
+*.apk
+*.xapk
+
+# Home Assistant diagnostics downloads are redacted but account-specific.
+diagnostics/
+*-diagnostics*.json
+
+# macOS
 .DS_Store

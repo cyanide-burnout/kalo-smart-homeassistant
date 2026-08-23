@@ -1,15 +1,6 @@
-[project]
-name = "kalo-smart-homeassistant"
-version = "0.3.1"
-description = "Unofficial Home Assistant integration for KALO Smart (beyonnex Homer cloud API)"
-readme = "README.md"
-requires-python = ">=3.13"
-license = { text = "MIT" }
-
-[project.optional-dependencies]
-dev = [
-    "pytest-homeassistant-custom-component",
-]
+# This project is a Home Assistant custom integration, not a Python package:
+# the integration's own version lives in custom_components/kalo_smart/manifest.json
+# and is the single source of truth. Only tooling configuration belongs here.
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
