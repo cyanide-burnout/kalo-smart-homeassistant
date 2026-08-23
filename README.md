@@ -227,6 +227,16 @@ Unofficial integration built on an undocumented API and validated against a
 production KALO Smart account. It may break at any time. Use it at your own
 risk, and do not expect support from KALO for anything you do with it.
 
+**This integration does not guarantee frost protection (*Frostschutz*) or
+precise real-time climate management.** Several of its normal behaviours can
+leave a room cold until someone intervenes: a manual setpoint pauses the weekly
+schedule indefinitely, `climate.turn_off` keeps a room off until something
+turns it back on, and in on-demand mode nothing is polled at all. The cloud
+service it depends on can also be unreachable without notice. If you are under
+any obligation to keep a dwelling heated, do not make this integration the only
+thing preventing a cold flat — leave the KALO schedule in charge, or keep an
+independent thermostat or sensor-driven fallback.
+
 ## Logo
 
 The integration uses KALO's app icon solely to identify the service it connects
