@@ -63,6 +63,18 @@ async def test_setup_auth_outcomes(
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert bool(flows) is (expected_state is ConfigEntryState.SETUP_ERROR)
 
+async def test_setup_without_network_is_retried(
+    hass: HomeAssistant, mock_api: MockKaloApi, config_entry: MockConfigEntry
+) -> None:
+    """A network failure on the way to Cognito retries the setup and asks for no reauth."""
+    mock_api.cognito_unreachable = True
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
 
 async def test_usage_type_labels_are_translated_not_title_cased(
     hass: HomeAssistant, init_integration: MockConfigEntry

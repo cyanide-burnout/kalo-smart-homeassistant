@@ -315,7 +315,12 @@ class CognitoSrpAuth:
             "X-Amz-Target": f"AWSCognitoIdentityProviderService.{target}",
             "X-Amz-User-Agent": f"kalo-smart-client (App-Version {APP_VERSION})",
         }
-        response = await self._client().post(self.idp_url, headers=headers, json=payload)
+        try:
+            response = await self._client().post(self.idp_url, headers=headers, json=payload)
+        except httpx.TransportError as err:
+            # No answer of Cognito at all (no network yet at boot, a timeout): without a code it is
+            # transient everywhere, a retry of the setup and of the update, never a reauthentication
+            raise AuthenticationError(f"Cognito {target} unreachable: {err}") from err
         try:
             data = response.json()
         except ValueError:

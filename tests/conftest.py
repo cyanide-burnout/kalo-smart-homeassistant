@@ -76,6 +76,7 @@ class MockKaloApi:
 
         # Failure injection.
         self.auth_error: str | None = None
+        self.cognito_unreachable = False
         self._queued: list[dict[str, Any]] = []
         self.access_token_lifetime = ACCESS_TOKEN_LIFETIME
 
@@ -130,6 +131,8 @@ class MockKaloApi:
     def handler(self, request: httpx.Request) -> httpx.Response:
         """Route one request to Cognito or to the REST API."""
         if "cognito-idp" in request.url.host:
+            if self.cognito_unreachable:
+                raise httpx.ConnectError("Cognito is unreachable", request=request)
             return self._cognito(request)
         return self._rest(request)
 
