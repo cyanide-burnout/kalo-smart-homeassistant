@@ -21,6 +21,8 @@ from .const import (
     HEADER_APP_VERSION,
     HOMER_BASE,
     OPERATIONAL_MODE_OFF,
+    PROFILE_AWAY,
+    PROFILE_SCHEDULE,
     RESIDENT_DATA_BASE,
     RETRY_STATUS_CODES,
 )
@@ -309,7 +311,7 @@ class KaloClient:
         return [Device.from_api(item) for item in self._expect_list(payload, "devices")]
 
     async def get_room_names(self, room_group_id: str) -> dict[str, str]:
-        """``GET R room-groups/{id}/room-names`` — ``{roomId: displayName}``."""
+        """``GET /resident-data/api/v1/room-groups/{id}/room-names`` — ``{roomId: displayName}``."""
         payload = await self._get_json(
             self.resident_url(f"room-groups/{room_group_id}/room-names"),
             capture_name=f"room-names-{room_group_id}",
@@ -321,7 +323,7 @@ class KaloClient:
         return {str(k): str(v) for k, v in payload.items()}
 
     async def get_room_name(self, room_group_id: str, room_id: str) -> str:
-        """``GET R room-groups/{id}/room-names/{roomId}`` — plain text response."""
+        """``GET /resident-data/api/v1/room-groups/{id}/room-names/{roomId}`` — plain text response."""
         result = await self.request(
             "GET",
             self.resident_url(f"room-groups/{room_group_id}/room-names/{room_id}"),
@@ -510,7 +512,7 @@ class KaloClient:
         )
 
     async def set_open_window_detection(self, room_id: str, enabled: bool) -> CommandResult:
-        """``PUT H rooms/{roomId}/openWindowDetection`` — bare JSON boolean."""
+        """``PUT /homer/rooms/{roomId}/openWindowDetection`` — bare JSON boolean."""
         return await self.request(
             "PUT",
             self.homer_url(f"rooms/{room_id}/openWindowDetection"),
@@ -519,14 +521,14 @@ class KaloClient:
         )
 
     async def set_child_lock(self, device: Device | str, enabled: bool) -> CommandResult:
-        """``PUT H devices/{deviceEUI}/childLock`` — bare JSON boolean.
+        """``PUT /homer/devices/{deviceEUI}/childLock`` — bare JSON boolean.
 
         Accepts a :class:`Device` (whose confirmed identifier is used) or an
         explicit identifier string.
 
         The ``{deviceEUI}`` token is the **bare 16-hex DevEUI**, e.g.
-        ``0011223344556601`` — observed live 2026-08-23.  Returns **HTTP 204** with an empty body.  The ``eui``-prefixed
-        form is rejected with HTTP 500 ``DITTO_API_UPDATE_CHILDLOCK_ERROR``.
+        ``0011223344556601`` — observed live 2026-08-23.  Returns **HTTP 204**
+        with an empty body.  The ``eui``-prefixed form is rejected with HTTP 500 ``DITTO_API_UPDATE_CHILDLOCK_ERROR``.
         """
         if isinstance(device, Device):
             identifier = device.child_lock_identifier
@@ -542,6 +544,22 @@ class KaloClient:
             self.homer_url(f"devices/{identifier}/childLock"),
             content=encode_scalar_body(bool(enabled)),
             capture_name="child-lock-response",
+        )
+
+    async def set_away(self, room_group_id: str, away: bool) -> CommandResult:
+        """``PUT /resident-data/api/v1/room-groups/{id}/profile`` — the home's away mode.
+
+        The away profile puts every thermostat of the home into frost
+        protection; the schedule profile returns every room of the home to its
+        weekly schedule, dropping manual holds.  The backend rolls the change
+        out to the thermostats over several minutes, and
+        ``RoomGroup.profile_in_sync`` turns true once it has reached them all.
+        """
+        return await self.request(
+            "PUT",
+            self.resident_url(f"room-groups/{room_group_id}/profile"),
+            json_body={"name": PROFILE_AWAY if away else PROFILE_SCHEDULE},
+            capture_name="profile-response",
         )
 
     async def update_room(self, room_id: str, fields: dict[str, Any]) -> CommandResult:

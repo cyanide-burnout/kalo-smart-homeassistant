@@ -6,6 +6,12 @@ this upstream.
 
 ## Implemented entities
 
+Per home (room group, 1 on the validated account):
+
+| Platform | Entity | Backend field | Notes |
+| --- | --- | --- | --- |
+| `switch` | `<home>_away` | `profile.name`, `profile.isInSync` | off writes the schedule profile; writes that change nothing are skipped |
+
 Per room (4 on the validated account):
 
 | Platform | Entity | Backend field | Notes |
@@ -26,9 +32,12 @@ Per thermostat (3 on the validated account):
 | `sensor` | `<serial>_device_reported_target` | `targetTemperature` | diagnostic, disabled by default |
 | `sensor` | `<serial>_device_humidity` | `humidity` | diagnostic, disabled by default |
 
-Registry shape: one device per room, one device per thermostat with the room as
-its `via_device`. Unique ids are `kalo_smart_<roomId>_<key>` and
-`kalo_smart_<serial>_<key>` — both backend-issued and stable.
+Registry shape: one device per home, one device per room, one device per
+thermostat with the room as its `via_device`. Unique ids are
+`kalo_smart_<groupId>_<key>`, `kalo_smart_<roomId>_<key>` and
+`kalo_smart_<serial>_<key>` — all backend-issued and stable. The home device was
+added later and is not the rooms' `via_device`, so existing room and thermostat
+devices kept their registry entries unchanged.
 
 ### Why the room measurements are duplicated
 
@@ -67,6 +76,7 @@ All of them are on the vendored client; no entity builds a URL or a body.
 | `set_schedule_active(room, bool)` | `POST /homer/schedulers/{id}/state`, bare JSON boolean |
 | `set_open_window_detection(room, bool)` | `PUT /homer/rooms/{id}/openWindowDetection`, bare JSON boolean |
 | `set_child_lock(device, bool)` | `PUT /homer/devices/{bare-16-hex-DevEUI}/childLock`, bare JSON boolean |
+| `set_away(group, bool)` | `PUT /resident-data/api/v1/room-groups/{id}/profile`, `{"name":"PROFILE_APP_AWAY"}` or `{"name":"PROFILE_APP_SCHEDULE"}` |
 
 `assemble_home_state()` does the room-group join without any extra request.
 `get_home_state()` is not used, because the coordinator caches the metadata half
@@ -137,9 +147,10 @@ Regardless of mode, a refresh happens:
 * on `homeassistant.update_entity`, which `CoordinatorEntity.async_update`
   already routes to `async_request_refresh()`.
 
-A cycle costs two requests (`v2/rooms`, `v2/devices`) whatever the account size.
-Metadata (room groups, room names) is cached and re-read every 6 h, or sooner if
-a room references a group we have not seen.
+A cycle costs three requests (`room-groups`, `v2/rooms`, `v2/devices`) whatever
+the account size. The room groups are read every cycle because they carry the
+away profile; room names are cached and re-read every 6 h, or sooner if a room
+references a group we have not seen.
 
 `OptionsFlowWithReload` is what applies a mode change: completing the options
 flow reloads the entry, the coordinator is rebuilt with the new interval, and
@@ -174,8 +185,8 @@ Failure counting resets on the first success.
 
 ## Coordinator behaviour
 
-Dynamic state (`v2/rooms`, `v2/devices`) is read every cycle. Slow-moving
-metadata (room groups and the `room-names` map) is cached and re-read every 6 h.
+Dynamic state (`room-groups`, `v2/rooms`, `v2/devices`) is read every cycle.
+The `room-names` map is cached and re-read every 6 h.
 
 Naming priority: `displayName` → the `room-names` map → a translated
 `usageType` → `Room <id>`.
@@ -383,10 +394,11 @@ Coverage:
 | Coordinator: on-demand refreshes on request | `test_on_demand_mode_refreshes_when_asked` |
 | Coordinator: option change takes effect after reload | `test_changing_the_mode_takes_effect_after_reload` |
 | Config: pre-0.2.0 entry migrates without polling faster | `test_pre_0_2_0_entry_keeps_polling_no_faster_than_before` |
-| Coordinator: one shared update per account | `test_one_cycle_reads_the_whole_account_once` (asserts exactly 2 requests) |
+| Coordinator: one shared update per account | `test_one_cycle_reads_the_whole_account_once` (asserts exactly 3 requests) |
 | Coordinator: transient failure, 429 | `test_transient_failure…`, `test_rate_limit_honours_retry_after` |
 | Coordinator: room without device, several devices per room | `test_room_without_a_device_is_supported`, `test_multiple_devices_in_one_room` |
 | Climate: mappings, min/max, 0.5 step, set, OFF, radiator status | `test_climate.py` |
+| Away: profile read every cycle, on/off writes, no-op writes skipped | `test_away_switch_*`, `test_away_set_in_the_app_shows_up_on_the_next_cycle` |
 | Climate: manual setpoint pauses the schedule | `test_manual_setpoint_pauses_the_schedule` |
 | Refresh: write refreshes immediately, in every mode | `test_write_refreshes_immediately_in_every_mode` |
 | Refresh: no permanent fast polling after a write | `test_write_schedules_exactly_one_convergence_refresh`, `test_on_demand_mode_goes_quiet_again_after_a_write` (1 h of silence after the follow-up) |
@@ -443,6 +455,8 @@ Still open:
 5. Does the token survive hours of polling without a reauth prompt?
 6. Does long-running polling at the selected interval stay stable without rate
    limiting?
+7. Away mode: the profile write has not been exercised live; the response code
+   and how long `isInSync` takes to turn true are still to be observed.
 
 No test in this repository writes to a live account. The read-only
 `tests/test_live.py` needs both `-m live` and `KALO_EMAIL`/`KALO_PASSWORD`.

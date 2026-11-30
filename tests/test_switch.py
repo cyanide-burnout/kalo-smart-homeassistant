@@ -1,4 +1,4 @@
-"""Schedule, window-detection and child-lock switches."""
+"""Away, schedule, window-detection and child-lock switches."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ from . import payloads
 from .conftest import MockKaloApi
 
 CHILD_LOCK = f"switch.{payloads.LIVING_ROOM_SERIAL.lower()}_child_lock"
+AWAY = "switch.home_in_berlin_away"
+PROFILE_PATH = f"/resident-data/api/v1/room-groups/{payloads.GROUP_ID}/profile"
 
 
 async def _toggle(hass: HomeAssistant, entity_id: str, turn_on: bool) -> None:
@@ -145,3 +147,59 @@ async def test_rate_limited_write_is_reported_as_such(
     mock_api.fail_next(429, path_contains="childLock", retry_after="30")
     with pytest.raises(HomeAssistantError, match="rate limiting"):
         await _toggle(hass, CHILD_LOCK, True)
+
+
+async def test_away_switch_reads_the_home_profile(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """The home's away switch follows ``profile.name`` and shows the rollout."""
+    state = hass.states.get(AWAY)
+    assert state.state == STATE_OFF
+    assert state.attributes["in_sync"] is False
+
+
+async def test_away_switch_writes_the_profile(
+    hass: HomeAssistant,
+    mock_api: MockKaloApi,
+    init_integration: MockConfigEntry,
+) -> None:
+    """On selects the away profile, off returns the home to its schedule."""
+    await _toggle(hass, AWAY, True)
+    assert mock_api.writes == [("PUT", PROFILE_PATH, {"name": "PROFILE_APP_AWAY"})]
+    assert hass.states.get(AWAY).state == STATE_ON
+
+    await _toggle(hass, AWAY, False)
+    assert mock_api.writes[-1] == ("PUT", PROFILE_PATH, {"name": "PROFILE_APP_SCHEDULE"})
+    assert hass.states.get(AWAY).state == STATE_OFF
+
+
+async def test_away_switch_skips_writes_that_change_nothing(
+    hass: HomeAssistant,
+    mock_api: MockKaloApi,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Off on a home that is not away must not put every room on its schedule.
+
+    And a second on must not restart the rollout.
+    """
+    await _toggle(hass, AWAY, False)
+    assert mock_api.writes == []
+
+    await _toggle(hass, AWAY, True)
+    await _toggle(hass, AWAY, True)
+    assert len(mock_api.writes) == 1
+
+
+async def test_away_set_in_the_app_shows_up_on_the_next_cycle(
+    hass: HomeAssistant,
+    mock_api: MockKaloApi,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The profile is read every cycle, not with the cached room names."""
+    mock_api.groups[0]["profile"] = {"name": "PROFILE_APP_AWAY", "isInSync": True}
+    await init_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(AWAY)
+    assert state.state == STATE_ON
+    assert state.attributes["in_sync"] is True

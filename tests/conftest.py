@@ -262,6 +262,15 @@ class MockKaloApi:
             self.room(parts[-2])["isScheduleActive"] = bool(body)
             return httpx.Response(204)
 
+        if method == "PUT" and parts[-1] == "profile" and parts[-3] == "room-groups":
+            for group in self.groups:
+                if group["id"] == parts[-2]:
+                    # The rollout to the thermostats takes minutes, so a fresh
+                    # profile is never in sync yet.
+                    group["profile"] = {"name": body["name"], "isInSync": False}
+                    return httpx.Response(204)
+            return httpx.Response(404, json={"errorKey": "NOT_FOUND"})
+
         if method == "PUT" and parts[-1] == "openWindowDetection":
             self.room(parts[-2])["isWindowOpenDetectionEnabled"] = bool(body)
             return httpx.Response(204)

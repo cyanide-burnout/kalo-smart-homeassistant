@@ -1,7 +1,8 @@
 """Shared entity plumbing for KALO Smart.
 
-Two device shapes exist in the registry:
+Three device shapes exist in the registry:
 
+* one device per **KALO home** (room group), which carries the away mode;
 * one device per **KALO room**, which carries every room-level entity — the
   backend controls temperature per room, not per thermostat;
 * one device per **physical thermostat**, attached to its room via
@@ -19,43 +20,17 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import ApiError, Device, KaloError, RateLimitError
+from .api import ApiError, Device, KaloError, RateLimitError, RoomGroup
 from .const import DOMAIN
 from .coordinator import KaloDataUpdateCoordinator, KaloRoomData
 
 MANUFACTURER = "KALO"
 
 
-class KaloRoomEntity(CoordinatorEntity[KaloDataUpdateCoordinator]):
-    """Base for entities that represent a KALO room."""
+class KaloEntity(CoordinatorEntity[KaloDataUpdateCoordinator]):
+    """Base for every KALO entity: naming and the write path."""
 
     _attr_has_entity_name = True
-
-    def __init__(
-        self, coordinator: KaloDataUpdateCoordinator, room_id: str, key: str
-    ) -> None:
-        """Initialise the entity for ``room_id``."""
-        super().__init__(coordinator)
-        self._room_id = room_id
-        self._attr_unique_id = f"{DOMAIN}_{room_id}_{key}"
-        room_data = coordinator.data.rooms[room_id]
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"room_{room_id}")},
-            name=room_data.name,
-            manufacturer=MANUFACTURER,
-            model="Room",
-            suggested_area=room_data.name,
-        )
-
-    @property
-    def room_data(self) -> KaloRoomData | None:
-        """The room's current snapshot, or ``None`` if it has disappeared."""
-        return self.coordinator.data.room(self._room_id)
-
-    @property
-    def available(self) -> bool:
-        """Available while the coordinator succeeds and the room still exists."""
-        return super().available and self.room_data is not None
 
     async def _async_write(
         self, coro: Any, optimistic: Callable[[], None] | None = None
@@ -91,6 +66,65 @@ class KaloRoomEntity(CoordinatorEntity[KaloDataUpdateCoordinator]):
             optimistic()
             self.coordinator.async_update_listeners()
         await self.coordinator.async_refresh_after_write()
+
+
+class KaloHomeEntity(KaloEntity):
+    """Base for entities that represent a KALO home (room group)."""
+
+    def __init__(
+        self, coordinator: KaloDataUpdateCoordinator, group_id: str, key: str
+    ) -> None:
+        """Initialise the entity for the home ``group_id``."""
+        super().__init__(coordinator)
+        self._group_id = group_id
+        self._attr_unique_id = f"{DOMAIN}_{group_id}_{key}"
+        group = coordinator.data.groups[group_id]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"home_{group_id}")},
+            name=group.display_name or group.user_device_name or "Home",
+            manufacturer=MANUFACTURER,
+            model="Home",
+        )
+
+    @property
+    def group(self) -> RoomGroup | None:
+        """The home's current snapshot, or ``None`` if it has disappeared."""
+        return self.coordinator.data.groups.get(self._group_id)
+
+    @property
+    def available(self) -> bool:
+        """Available while the coordinator succeeds and the home still exists."""
+        return super().available and self.group is not None
+
+
+class KaloRoomEntity(KaloEntity):
+    """Base for entities that represent a KALO room."""
+
+    def __init__(
+        self, coordinator: KaloDataUpdateCoordinator, room_id: str, key: str
+    ) -> None:
+        """Initialise the entity for ``room_id``."""
+        super().__init__(coordinator)
+        self._room_id = room_id
+        self._attr_unique_id = f"{DOMAIN}_{room_id}_{key}"
+        room_data = coordinator.data.rooms[room_id]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"room_{room_id}")},
+            name=room_data.name,
+            manufacturer=MANUFACTURER,
+            model="Room",
+            suggested_area=room_data.name,
+        )
+
+    @property
+    def room_data(self) -> KaloRoomData | None:
+        """The room's current snapshot, or ``None`` if it has disappeared."""
+        return self.coordinator.data.room(self._room_id)
+
+    @property
+    def available(self) -> bool:
+        """Available while the coordinator succeeds and the room still exists."""
+        return super().available and self.room_data is not None
 
 
 class KaloDeviceEntity(KaloRoomEntity):

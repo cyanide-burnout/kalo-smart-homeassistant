@@ -82,6 +82,9 @@
       }
     },
     "switch": {
+      "away": {
+        "name": "Abwesend"
+      },
       "schedule": {
         "name": "Zeitplan"
       },

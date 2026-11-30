@@ -135,12 +135,15 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
     async def _async_update_data(self) -> KaloData:
         """Refresh the account.
 
-        Two requests on a normal cycle (``v2/rooms`` and ``v2/devices``), plus
-        the metadata requests when the metadata cache has aged out.
+        Three requests on a normal cycle (``room-groups``, ``v2/rooms`` and
+        ``v2/devices``), plus the room names when they have aged out.  The room
+        groups are read every cycle because they carry the away profile.
         """
         try:
             if self._metadata_is_stale():
                 await self._async_refresh_metadata()
+            else:
+                await self._async_refresh_groups()
 
             rooms = await self.client.get_rooms()
             devices = await self.client.get_devices()
@@ -181,10 +184,14 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
             room.room_group_id and room.room_group_id not in known for room in rooms
         )
 
-    async def _async_refresh_metadata(self) -> None:
-        """Re-read room groups and room names."""
+    async def _async_refresh_groups(self) -> None:
+        """Re-read room groups, which carry the away profile."""
         groups = await self.client.get_room_groups()
         self._groups = {group.id: group for group in groups if group.id}
+
+    async def _async_refresh_metadata(self) -> None:
+        """Re-read room groups and room names."""
+        await self._async_refresh_groups()
 
         names: dict[str, str] = {}
         for group_id in self._groups:

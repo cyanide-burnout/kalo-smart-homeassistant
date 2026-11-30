@@ -31,6 +31,18 @@ at all, and both cases are supported.
 
 ## Supported features
 
+Per home:
+
+| Entity | What it does |
+| --- | --- |
+| `switch.<home>_away` | Away mode, as in the KALO app: every thermostat of the home goes to frost protection |
+
+Turning away mode **off returns every room of the home to its weekly
+schedule**, which also ends any manual hold, exactly as the app's schedule
+button does. Off on a home that is not away does nothing, and on while it is
+already away does not restart the change. The switch's `in_sync` attribute is
+`false` until the change has reached every thermostat, which takes minutes.
+
 Per room:
 
 | Entity | What it does |
@@ -153,9 +165,10 @@ snapshots from the last refresh.
 
 ### Cost of a refresh
 
-One refresh reads the whole account in two requests, no matter how many rooms
-and thermostats you have. No entity polls on its own. Room names and topology
-are cached and re-read every few hours instead of every cycle.
+One refresh reads the whole account in three requests (homes, rooms, devices),
+no matter how many rooms and thermostats you have. No entity polls on its own.
+Room names are cached and re-read every few hours instead of every cycle; the
+homes are read every cycle because they carry the away mode.
 
 If the cloud returns `429 Too Many Requests`, the integration honours
 `Retry-After`; repeated 5xx failures back off exponentially. Neither changes

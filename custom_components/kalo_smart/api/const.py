@@ -38,3 +38,8 @@ DEVICE_TYPE_THERMOSTAT = "SMART_RADIATOR_THERMOSTAT"
 
 # The only operational mode this client writes.
 OPERATIONAL_MODE_OFF = "OFF"
+
+# Home-wide profiles: away puts every thermostat of the home into frost
+# protection, schedule returns every room of the home to its weekly schedule.
+PROFILE_AWAY = "PROFILE_APP_AWAY"
+PROFILE_SCHEDULE = "PROFILE_APP_SCHEDULE"

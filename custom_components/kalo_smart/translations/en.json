@@ -82,6 +82,9 @@
       }
     },
     "switch": {
+      "away": {
+        "name": "Away"
+      },
       "schedule": {
         "name": "Schedule"
       },

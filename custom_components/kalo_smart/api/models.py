@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .const import DEVICE_TYPE_THERMOSTAT
+from .const import DEVICE_TYPE_THERMOSTAT, PROFILE_AWAY
 
 
 def _as_float(value: Any) -> float | None:
@@ -85,6 +85,11 @@ class RoomGroup:
             profile_in_sync=_as_bool(profile.get("isInSync")),
             raw=data,
         )
+
+    @property
+    def is_away(self) -> bool:
+        """True while the home's away profile is selected."""
+        return self.profile_name == PROFILE_AWAY
 
 
 @dataclass(slots=True)

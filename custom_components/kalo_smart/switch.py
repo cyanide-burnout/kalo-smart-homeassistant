@@ -1,4 +1,4 @@
-"""Switch platform — schedule, open-window detection and per-device child lock."""
+"""Switch platform — home away mode, schedule, open-window detection and child lock."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import KaloConfigEntry, KaloDataUpdateCoordinator
-from .entity import KaloDeviceEntity, KaloRoomEntity
+from .api import PROFILE_AWAY, PROFILE_SCHEDULE, RoomGroup
+from .entity import KaloDeviceEntity, KaloHomeEntity, KaloRoomEntity
 
 
 async def async_setup_entry(
@@ -18,9 +19,11 @@ async def async_setup_entry(
     entry: KaloConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the room switches, plus one child lock per thermostat."""
+    """Set up the away switch per home, the room switches and the child locks."""
     coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = []
+    entities: list[SwitchEntity] = [
+        KaloAwaySwitch(coordinator, group_id) for group_id in coordinator.data.groups
+    ]
     for room_id, room_data in coordinator.data.rooms.items():
         entities.extend(
             (
@@ -36,6 +39,55 @@ async def async_setup_entry(
             if device.serial and device.child_lock_identifier
         )
     async_add_entities(entities)
+
+
+class KaloAwaySwitch(KaloHomeEntity, SwitchEntity):
+    """The home's away mode, the same as the away button of the KALO app.
+
+    On puts every thermostat of the home into frost protection; off returns
+    every room of the home to its weekly schedule, which also ends manual
+    holds.  Writes are skipped when the home is already in the requested
+    state, so an automation that fires twice does not restart the rollout.
+    """
+
+    _attr_translation_key = "away"
+
+    def __init__(self, coordinator: KaloDataUpdateCoordinator, group_id: str) -> None:
+        """Initialise the away switch."""
+        super().__init__(coordinator, group_id, "away")
+
+    @property
+    def is_on(self) -> bool | None:
+        """True while the home's away profile is selected."""
+        group = self.group
+        return group.is_away if group else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Whether the profile has reached every thermostat yet."""
+        group = self.group
+        return {"in_sync": group.profile_in_sync} if group else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Switch the home to away."""
+        group = self.group
+        if group is not None and not group.is_away:
+            await self._async_set(group, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Return the home to its schedule, only when it is away."""
+        group = self.group
+        if group is not None and group.is_away:
+            await self._async_set(group, False)
+
+    async def _async_set(self, group: RoomGroup, away: bool) -> None:
+        def _optimistic() -> None:
+            group.profile_name = PROFILE_AWAY if away else PROFILE_SCHEDULE
+            group.profile_in_sync = False
+
+        await self._async_write(
+            self.coordinator.client.set_away(self._group_id, away), _optimistic
+        )
 
 
 class KaloScheduleSwitch(KaloRoomEntity, SwitchEntity):

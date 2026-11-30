@@ -33,7 +33,8 @@ from .conftest import MockKaloApi, setup_with_mode
 
 ROOMS_PATH = "/homer/v2/rooms"
 DEVICES_PATH = "/homer/v2/devices"
-GROUPS_PATH = "room-groups"
+GROUPS_PATH = "/resident-data/api/v1/room-groups"
+NAMES_PATH = "/room-names"
 
 # 30 minutes. Long enough that most tests are clearer run in the 5-minute mode.
 DEFAULT_INTERVAL = 1800
@@ -173,19 +174,22 @@ async def test_one_cycle_reads_the_whole_account_once(
     init_integration: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A refresh costs exactly two requests, whatever the entity count.
+    """A refresh costs exactly three requests, whatever the entity count.
 
-    Four rooms and four thermostats are refreshed by one ``v2/rooms`` and one
-    ``v2/devices`` call — never per room and never per entity.
+    Four rooms and four thermostats are refreshed by one ``room-groups``, one
+    ``v2/rooms`` and one ``v2/devices`` call — never per room and never per
+    entity.  The room groups carry the away profile, so they are read every
+    cycle.
     """
     mock_api.reset_calls()
     await _advance(hass, freezer, DEFAULT_INTERVAL)
 
+    assert mock_api.count(GROUPS_PATH) == 1
     assert mock_api.count(ROOMS_PATH) == 1
     assert mock_api.count(DEVICES_PATH) == 1
-    # Slow-moving metadata is cached, so it is not re-read every cycle.
-    assert mock_api.count(GROUPS_PATH) == 0
-    assert len(mock_api.calls) == 2
+    # Room names are cached, so they are not re-read every cycle.
+    assert mock_api.count(NAMES_PATH) == 0
+    assert len(mock_api.calls) == 3
 
 
 async def test_metadata_is_refreshed_on_its_own_slow_schedule(
@@ -194,13 +198,13 @@ async def test_metadata_is_refreshed_on_its_own_slow_schedule(
     init_integration: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Room groups and names come back after hours, not every cycle."""
+    """Room names come back after hours, not every cycle."""
     mock_api.reset_calls()
     await _advance(hass, freezer, DEFAULT_INTERVAL)
-    assert mock_api.count(GROUPS_PATH) == 0
+    assert mock_api.count(NAMES_PATH) == 0
 
     await _advance(hass, freezer, 6 * 3600)
-    assert mock_api.count(GROUPS_PATH) >= 1
+    assert mock_api.count(NAMES_PATH) >= 1
 
 
 async def test_new_room_group_forces_a_metadata_refresh(

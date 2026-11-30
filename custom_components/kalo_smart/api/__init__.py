@@ -26,6 +26,8 @@ from .const import (
     COGNITO_USER_POOL_ID,
     HOMER_BASE,
     POLL_INTERVAL_SECONDS,
+    PROFILE_AWAY,
+    PROFILE_SCHEDULE,
     RESIDENT_DATA_BASE,
 )
 from .exceptions import (
@@ -65,6 +67,8 @@ __all__ = [
     "NotFoundError",
     "POLL_INTERVAL_SECONDS",
     "ProtocolError",
+    "PROFILE_AWAY",
+    "PROFILE_SCHEDULE",
     "RESIDENT_DATA_BASE",
     "RateLimitError",
     "Room",
