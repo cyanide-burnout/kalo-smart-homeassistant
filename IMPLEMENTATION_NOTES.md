@@ -1,6 +1,6 @@
 # Implementation notes
 
-Engineering record for `kalo-smart-homeassistant` 0.3.1. Written for whoever
+Engineering record for `kalo-smart-homeassistant` 0.4.0. Written for whoever
 does the live Home Assistant testing next, and for whoever eventually proposes
 this upstream.
 
