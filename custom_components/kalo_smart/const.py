@@ -42,24 +42,24 @@ MIN_PERIODIC_INTERVAL: Final = 300
 LEGACY_CONF_UPDATE_INTERVAL: Final = "update_interval"
 
 # Room groups, room names and the room/device topology barely ever change, so
-# they are refreshed on setup, on reload and on this slow cycle (task §12).
+# they are refreshed on setup, on reload and on this slow cycle.
 METADATA_INTERVAL: Final = timedelta(hours=6)
 
 # One bounded follow-up refresh after a write, to catch the cloud -> LoRaWAN
-# convergence that the immediate refresh is usually too early to see (task §9).
+# convergence that the immediate refresh is usually too early to see.
 # This is a single one-shot timer, never a repeating fast-poll loop.
 CONVERGENCE_REFRESH_DELAY: Final = timedelta(seconds=60)
 
-# Production validation: the room endpoint accepts 20.5 unrounded (task §14).
+# Production validation: the room endpoint accepts 20.5 unrounded.
 TARGET_TEMPERATURE_STEP: Final = 0.5
 
-# Backoff after repeated API failures (task §10).  Only ever *lengthens* the
+# Backoff after repeated API failures.  Only ever *lengthens* the
 # wait before the next attempt; the configured interval is never changed.
 BACKOFF_BASE_SECONDS: Final = 60.0
 BACKOFF_MAX_SECONDS: Final = 900.0
 
 # Cognito error codes that mean "these credentials will never work again", as
-# opposed to Cognito itself being unhealthy (task §30).
+# opposed to Cognito itself being unhealthy.
 COGNITO_AUTH_FAILURE_CODES: Final = frozenset(
     {
         "NotAuthorizedException",
@@ -70,8 +70,7 @@ COGNITO_AUTH_FAILURE_CODES: Final = frozenset(
 )
 
 # Room.radiatorStatus values known to mean "the valve is calling for heat".
-# The live API answers uppercase, the app's own icon switch is lowercase, so
-# every comparison normalises case (task §18).
+# The live API answers uppercase; every comparison normalises case.
 RADIATOR_STATUS_OFF: Final = "off"
 RADIATOR_HEATING_STATUSES: Final = frozenset({"lew", "warm", "hot"})
 

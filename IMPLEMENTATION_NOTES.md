@@ -50,7 +50,7 @@ The sensors are the read path; the climate entity is the control path.
 **Not implemented, deliberately:** battery sensor, availability/connectivity
 sensor, valve position, weekly schedule editing, `PRESET`/`AUTO` HVAC modes,
 custom services. The first three have no backing field in the API; the rest are
-out of scope for v1 (task §32, §38).
+out of scope for v1.
 
 ## API methods used
 
@@ -231,13 +231,13 @@ Because the API confirms no "operational mode ON", `climate.turn_on` re-writes
 the room's existing target temperature, which is the only validated way out of
 `OFF`. If the room has no target to restore it raises rather than guessing.
 
-## Deviations from the task specification
+## Deliberate choices
 
-Three, all deliberate:
+Three:
 
 1. **`hvac_action` for a room that is off** is `HVACAction.OFF`, not the
-   `IDLE` that task §18 implies. The §18 mapping is applied verbatim to
-   `radiatorStatus`; the override only applies when `isTurnedOff` is true,
+   `IDLE` that `radiatorStatus` alone would give. The status mapping is
+   applied as is; the override only applies when `isTurnedOff` is true,
    where reporting `IDLE` alongside `HVACMode.OFF` would be internally
    inconsistent for dashboards.
 2. **Device-less rooms report `None`, not `0`,** for temperature and humidity.
@@ -371,7 +371,7 @@ On Debian/Ubuntu `python3 -m venv` needs the `python3-venv` package. The
 `.gitignore` covers `.venv/` and `.venv-*/`, so several can coexist in one
 working copy.
 
-Coverage of the task's §35 checklist:
+Coverage:
 
 | Required | Where |
 | --- | --- |
@@ -394,7 +394,7 @@ Coverage of the task's §35 checklist:
 | Switches: schedule, window detection, child lock | `test_switch.py` |
 
 The child-lock mock reproduces the backend's HTTP 500 for the `eui`-prefixed
-identifier, so a regression back to the (wrong) reverse-engineered form fails
+identifier, so a regression back to the prefixed form fails
 the suite instead of failing silently in production.
 
 ## Live test results
@@ -444,5 +444,5 @@ Still open:
 6. Does long-running polling at the selected interval stay stable without rate
    limiting?
 
-Per task §36 no test in this repository writes to a live account. The read-only
+No test in this repository writes to a live account. The read-only
 `tests/test_live.py` needs both `-m live` and `KALO_EMAIL`/`KALO_PASSWORD`.

@@ -39,7 +39,7 @@ async def async_setup_entry(
 
 
 class KaloScheduleSwitch(KaloRoomEntity, SwitchEntity):
-    """``Room.isScheduleActive`` (task §20).
+    """``Room.isScheduleActive``.
 
     Turning this on resumes the weekly schedule; the schedule is also what a
     manual setpoint pauses, so this switch is how a room gets back out of a
@@ -80,7 +80,7 @@ class KaloScheduleSwitch(KaloRoomEntity, SwitchEntity):
 
 
 class KaloWindowDetectionSwitch(KaloRoomEntity, SwitchEntity):
-    """``Room.isWindowOpenDetectionEnabled`` (task §21)."""
+    """``Room.isWindowOpenDetectionEnabled``."""
 
     _attr_translation_key = "window_detection"
     _attr_entity_category = EntityCategory.CONFIG
@@ -117,7 +117,7 @@ class KaloWindowDetectionSwitch(KaloRoomEntity, SwitchEntity):
 
 
 class KaloChildLockSwitch(KaloDeviceEntity, SwitchEntity):
-    """``Device.childLock`` for one physical thermostat (task §22)."""
+    """``Device.childLock`` for one physical thermostat."""
 
     _attr_translation_key = "child_lock"
     _attr_entity_category = EntityCategory.CONFIG

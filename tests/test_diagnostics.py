@@ -1,4 +1,4 @@
-"""Diagnostics must be useful and must not leak anything (task §28)."""
+"""Diagnostics must be useful and must not leak anything."""
 
 from __future__ import annotations
 

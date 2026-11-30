@@ -1,4 +1,4 @@
-"""Config, reauth and options flows (task §35)."""
+"""Config, reauth and options flows."""
 
 from __future__ import annotations
 

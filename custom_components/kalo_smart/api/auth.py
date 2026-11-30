@@ -6,7 +6,7 @@ AWS SDK is needed.
 
 Unauthenticated ``InitiateAuth`` / ``RespondToAuthChallenge`` calls need no
 SigV4 signing, and the app client is a public SPA client with **no client
-secret** (CONFIRMED) — so plain ``httpx`` POSTs are sufficient.
+secret** — so plain ``httpx`` POSTs are sufficient.
 
 The password never leaves this process: only the SRP proof does.
 """
@@ -184,7 +184,7 @@ def _jwt_exp(token: str) -> float | None:
 
 
 def redact_token(token: str | None, keep: int = 6) -> str:
-    """``eyJraWQ...<redacted>`` — safe for logs (task §10)."""
+    """``eyJraWQ...<redacted>`` — safe for logs."""
     if not token:
         return "<none>"
     return f"{token[:keep]}...<redacted len={len(token)}>"
@@ -231,8 +231,7 @@ class TokenSet:
         """Clamp the refresh margin so it stays a fraction of the lifetime.
 
         Live observation (2026-08-23): this pool issues access tokens with a
-        lifetime of **~299 s**, not the 60 min Cognito default that spec §5.7
-        assumed.  A flat 120 s margin would burn 40 % of every token and force a
+        lifetime of **~299 s**, not the 60 min Cognito default.  A flat 120 s margin would burn 40 % of every token and force a
         refresh every other request, so the margin is capped at 20 % of the
         actual lifetime (floor 30 s) whenever the lifetime is known.
         """
@@ -440,8 +439,7 @@ class CognitoSrpAuth:
     async def async_get_access_token(self, *, force_refresh: bool = False) -> str:
         """Return a usable **access** token, refreshing/logging in as needed.
 
-        The app uses the Access token (not the ID token) as the REST Bearer
-        (CONFIRMED, spec §5.6).
+        The REST API takes the Access token (not the ID token) as the Bearer.
         """
         async with self._lock:
             if force_refresh and self.tokens is not None:

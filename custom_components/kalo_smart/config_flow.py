@@ -1,6 +1,6 @@
 """Config and options flow for KALO Smart.
 
-UI only — there is no YAML configuration (task §4).
+UI only — there is no YAML configuration.
 """
 
 from __future__ import annotations

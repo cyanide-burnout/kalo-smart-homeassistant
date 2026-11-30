@@ -1,7 +1,7 @@
 """The single source of truth for every KALO Smart entity.
 
-One coordinator per config entry refreshes the *whole* account in one cycle
-(task §11).  Entities never talk to the API for reads; they read
+One coordinator per config entry refreshes the *whole* account in one cycle.
+Entities never talk to the API for reads; they read
 :attr:`KaloDataUpdateCoordinator.data`.
 """
 
@@ -64,7 +64,7 @@ class KaloRoomData:
     def thermostats(self) -> list[Device]:
         """Physical radiator thermostats in this room, if any.
 
-        A room can legitimately have none (task §25).
+        A room can legitimately have none.
         """
         return [device for device in self.devices if device.is_thermostat]
 
@@ -119,14 +119,14 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
             ),
         )
         self.client = client
-        # Slow-moving metadata, refreshed on its own schedule (task §12).
+        # Slow-moving metadata, refreshed on its own schedule.
         self._groups: dict[str, RoomGroup] = {}
         self._room_names: dict[str, str] = {}
         self._metadata_fetched_at: datetime | None = None
         self._usage_type_labels: dict[str, str] = {}
-        # Failure backoff (task §10).
+        # Failure backoff.
         self._consecutive_failures = 0
-        # The single pending convergence refresh (task §9).
+        # The single pending convergence refresh.
         self._convergence_unsub: CALLBACK_TYPE | None = None
 
     # ------------------------------------------------------------------
@@ -182,7 +182,7 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
         )
 
     async def _async_refresh_metadata(self) -> None:
-        """Re-read room groups and room names (task §12)."""
+        """Re-read room groups and room names."""
         groups = await self.client.get_room_groups()
         self._groups = {group.id: group for group in groups if group.id}
 
@@ -227,7 +227,7 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
         return data
 
     # ------------------------------------------------------------------
-    # Naming (task §26)
+    # Naming
     # ------------------------------------------------------------------
     async def async_load_usage_type_labels(self) -> None:
         """Cache localised ``usageType`` labels for the user's language.
@@ -256,7 +256,7 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
     def _resolve_name(self, room: Room) -> str:
         """Pick the best available room label.
 
-        Priority (task §26): explicit ``displayName`` -> the ``room-names``
+        Priority: explicit ``displayName`` -> the ``room-names``
         map -> a translated ``usageType`` -> the room id.  On the validated
         account the first two are always empty, so ``usageType`` does the work.
         """
@@ -267,13 +267,12 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
         if room.usage_type:
             if label := self._usage_type_labels.get(room.usage_type.lower()):
                 return label
-            # An unknown usage type (the live API already returns one that the
-            # app's own enum lacks) still reads better than a UUID.
+            # An unknown usage type still reads better than a UUID.
             return room.usage_type.replace("_", " ").title()
         return f"Room {room.id}"
 
     # ------------------------------------------------------------------
-    # Error mapping (task §30)
+    # Error mapping
     # ------------------------------------------------------------------
     def _auth_or_transient(self, err: Exception) -> Exception:
         """Cognito failed — decide between reauth and "try again later".
@@ -318,7 +317,7 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
         Returns ``None`` whenever the computed backoff is no longer than the
         configured interval: the coordinator's own schedule already waits that
         long, and the configured interval is never permanently changed by a
-        transient failure (task §10).
+        transient failure.
         """
         if self.update_interval is None:
             # On-demand mode schedules nothing, so there is no next attempt to
@@ -338,7 +337,7 @@ class KaloDataUpdateCoordinator(DataUpdateCoordinator[KaloData]):
         return retry_after
 
     # ------------------------------------------------------------------
-    # Write support (tasks §8 / §9)
+    # Write support
     # ------------------------------------------------------------------
     async def async_refresh_after_write(self) -> None:
         """Refresh now, then once more when the hardware has had time to follow.

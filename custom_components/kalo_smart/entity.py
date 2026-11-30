@@ -3,11 +3,11 @@
 Two device shapes exist in the registry:
 
 * one device per **KALO room**, which carries every room-level entity — the
-  backend controls temperature per room, not per thermostat (task §13);
+  backend controls temperature per room, not per thermostat;
 * one device per **physical thermostat**, attached to its room via
   ``via_device``, carrying the child lock and the device-reported diagnostics.
 
-A room with no thermostat is normal (task §25) and simply has no child device.
+A room with no thermostat is normal and simply has no child device.
 """
 
 from __future__ import annotations

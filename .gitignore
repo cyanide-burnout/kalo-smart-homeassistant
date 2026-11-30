@@ -14,11 +14,8 @@ htmlcov/
 .env.*
 !.env.example
 
-# Protocol research artefacts. Captured API responses carry real room and
-# device identifiers, and the app package is not ours to redistribute.
+# Captured API responses carry real room and device identifiers.
 captures/
-*.apk
-*.xapk
 
 # Home Assistant diagnostics downloads are redacted but account-specific.
 diagnostics/

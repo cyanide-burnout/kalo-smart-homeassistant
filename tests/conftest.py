@@ -270,7 +270,7 @@ class MockKaloApi:
             identifier = parts[-2]
             # The backend rejects the eui-prefixed form with a 500, so keep
             # that behaviour: it is the only guard against the derivation
-            # regressing back to the (wrong) spec form.
+            # regressing back to the prefixed form.
             if not identifier.startswith("eui"):
                 for device in self.devices:
                     if device["thingId"].endswith(f"eui{identifier}"):

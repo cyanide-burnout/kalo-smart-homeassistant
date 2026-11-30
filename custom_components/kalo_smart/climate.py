@@ -2,7 +2,7 @@
 
 The backend controls temperature at the room level, so this is a room entity
 even when the room contains several thermostats, and it exists for rooms that
-contain none at all (task §13/§25).
+contain none at all.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from .coordinator import KaloConfigEntry, KaloDataUpdateCoordinator
 from .entity import KaloRoomEntity
 
 # Fallbacks used only if the backend ever omits the per-room bounds; the live
-# API always sends them, and they are never hard-coded over (task §14).
+# API always sends them, and they are never hard-coded over.
 FALLBACK_MIN_TEMP = 6.0
 FALLBACK_MAX_TEMP = 28.0
 
@@ -57,7 +57,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
     _attr_name = None
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = TARGET_TEMPERATURE_STEP
-    # Only the two modes the API actually confirms (task §17).
+    # Only the two modes the API actually confirms.
     _attr_hvac_modes: ClassVar[list[HVACMode]] = [HVACMode.HEAT, HVACMode.OFF]
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -100,7 +100,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
         """``Room.maximumTargetTemperature`` — the cloud's desired setpoint.
 
         Never ``Device.targetTemperature``: the device-reported value lags the
-        room by more than a poll cycle and can disagree outright (task §23).
+        room by more than a poll cycle and can disagree outright.
         """
         room_data = self.room_data
         return room_data.room.maximum_target_temperature if room_data else None
@@ -131,7 +131,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction | None:
-        """Derived from ``Room.radiatorStatus`` (case-insensitive, task §18).
+        """Derived from ``Room.radiatorStatus`` (case-insensitive).
 
         No valve percentage is invented; the backend only exposes a coarse
         heat level.
@@ -167,7 +167,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
         setpoint into an indefinite hold (``isScheduleActive`` goes false and,
         with ``MANUAL_MODE_SWITCH_BACK_MODE_INFINITE``, stays false).  The
         integration deliberately does not re-enable the schedule behind the
-        user's back — that is what ``switch.<room>_schedule`` is for (task §16).
+        user's back — that is what ``switch.<room>_schedule`` is for.
         """
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
@@ -235,7 +235,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
 
         The API has no confirmed "operational mode ON"; the only validated way
         back out of ``OFF`` is a setpoint write (or re-enabling the schedule),
-        so nothing is invented here (task §17).
+        so nothing is invented here.
         """
         room_data = self.room_data
         if room_data is None:

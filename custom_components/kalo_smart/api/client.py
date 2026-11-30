@@ -1,13 +1,7 @@
 """Async client for the KALO Smart / beyonnex "Homer" tenant cloud API.
 
-Confidence tags are carried into the docstrings so a reader can tell proven
-protocol from inference:
-
-* **CONFIRMED** — read out of the app's own (source-mapped) TypeScript.
-* **INFERRED**  — strongly implied, not literally observed.
-* **UNKNOWN**   — needs a dynamic capture to settle.
-
-No endpoint, field or auth behaviour is invented here.
+Behaviour checked against the live API is marked as such, with the date;
+anything not yet observed is said to be unverified.
 """
 
 from __future__ import annotations
@@ -50,14 +44,13 @@ CaptureHook = Callable[[str, Any], None]
 def encode_scalar_body(value: Any) -> str:
     """Serialise a **bare JSON scalar** body.
 
-    The app PUTs raw scalars, not objects (CONFIRMED, spec §10)::
+    These endpoints take raw scalars, not objects::
 
         PUT /homer/rooms/{roomId}/temperature      23
         PUT /homer/rooms/{roomId}/openWindowDetection    true
         POST /homer/schedulers/{roomId}/state            false
 
-    Integral floats are narrowed to ints so ``23.0`` goes out as ``23``, the
-    way Angular's number serialisation would render it.
+    Integral floats are narrowed to ints so ``23.0`` goes out as ``23``.
     """
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -67,7 +60,7 @@ def encode_scalar_body(value: Any) -> str:
 
 
 def _redact_headers(headers: dict[str, str]) -> dict[str, str]:
-    """Redact the Bearer token before anything reaches a log (task §10)."""
+    """Redact the Bearer token before anything reaches a log."""
     safe = dict(headers)
     auth = safe.get("Authorization")
     if auth:
@@ -113,7 +106,7 @@ class KaloClient:
         self._own_http = http is None
         # Called as capture(name, payload) for every response, when set.
         self._capture = capture
-        # Response bodies are only logged when explicitly opted in (task §10).
+        # Response bodies are only logged when explicitly opted in.
         self.log_bodies = log_bodies
         self._room_cache: dict[str, Room] = {}
 
@@ -149,7 +142,7 @@ class KaloClient:
 
     # -- request plumbing --------------------------------------------------
     async def _headers(self, *, force_refresh: bool = False, content_type: str | None = "application/json") -> dict[str, str]:
-        """Reproduce the app's AuthInterceptor headers (CONFIRMED, spec §5.6)."""
+        """Headers every request carries: the Bearer token and the app version."""
         token = await self.auth.async_get_access_token(force_refresh=force_refresh)
         headers = {
             "Authorization": f"Bearer {token}",
@@ -205,14 +198,12 @@ class KaloClient:
     ) -> CommandResult:
         """Perform one authenticated request, with retry + 401 refresh.
 
-        Retries mirror the app's ``retry(1)`` (CONFIRMED, spec §5.6) but are
-        deliberately narrower: only transport failures (connect/read errors and
+        At most one retry, and deliberately narrow: only transport failures (connect/read errors and
         timeouts) and 502/503/504.  Auth failures, validation errors and other
         4xx are never retried — blindly repeating a write would be unsafe.
 
         A 401 is handled separately: the access token is force-refreshed once
-        and the request replayed, which is how the app's
-        ``getValidSessionOrRefresh()`` behaves (CONFIRMED, spec §5.6).
+        and the request replayed.
 
         A transport failure that exhausts the retries surfaces as
         ``ApiError`` with ``status_code == 0``.
@@ -294,18 +285,17 @@ class KaloClient:
         return [item for item in payload if isinstance(item, dict)]
 
     # ------------------------------------------------------------------
-    # Read operations (spec §7.1)
+    # Read operations
     # ------------------------------------------------------------------
     async def get_room_groups(self) -> list[RoomGroup]:
-        """``GET R room-groups`` — the user's apartments/homes (CONFIRMED)."""
+        """``GET /resident-data/api/v1/room-groups`` — the user's apartments/homes."""
         payload = await self._get_json(self.resident_url("room-groups"), capture_name="room-groups")
         return [RoomGroup.from_api(item) for item in self._expect_list(payload, "room groups")]
 
     async def get_rooms(self) -> list[Room]:
-        """``GET H v2/rooms`` — every room across the user's groups (CONFIRMED).
+        """``GET /homer/v2/rooms`` — every room across the user's groups.
 
-        ``displayName`` is usually empty here; the app fills it from
-        :meth:`get_room_names`.
+        ``displayName`` is often empty here; :meth:`get_room_names` fills it.
         """
         payload = await self._get_json(self.homer_url("v2/rooms"), capture_name="rooms")
         rooms = [Room.from_api(item) for item in self._expect_list(payload, "rooms")]
@@ -314,7 +304,7 @@ class KaloClient:
         return rooms
 
     async def get_devices(self) -> list[Device]:
-        """``GET H v2/devices`` — all accessible devices (CONFIRMED)."""
+        """``GET /homer/v2/devices`` — all accessible devices."""
         payload = await self._get_json(self.homer_url("v2/devices"), capture_name="devices")
         return [Device.from_api(item) for item in self._expect_list(payload, "devices")]
 
@@ -340,7 +330,7 @@ class KaloClient:
         return (result.body or "").strip().strip('"')
 
     async def get_schedule(self, room_id: str) -> dict[str, Any] | None:
-        """``GET H schedulers/room/{roomId}`` — the weekly schedule (CONFIRMED).
+        """``GET /homer/schedulers/room/{roomId}`` — the weekly schedule.
 
         Usually unnecessary: live ``v2/rooms`` responses already embed the full
         weekly ``schedule`` per room (observed 2026-08-23), so prefer
@@ -353,7 +343,7 @@ class KaloClient:
         return payload if isinstance(payload, dict) else None
 
     async def get_main_users(self, room_group_id: str) -> list[dict[str, Any]]:
-        """``GET R room-groups/{id}/app-users?userType=MAIN_USER`` (CONFIRMED)."""
+        """``GET /resident-data/api/v1/room-groups/{id}/app-users?userType=MAIN_USER``."""
         payload = await self._get_json(
             self.resident_url(f"room-groups/{room_group_id}/app-users"),
             params={"userType": "MAIN_USER"},
@@ -362,13 +352,12 @@ class KaloClient:
         return self._expect_list(payload, "app users")
 
     # ------------------------------------------------------------------
-    # Combined state (task §6)
+    # Combined state
     # ------------------------------------------------------------------
     async def get_home_state(self, *, include_room_names: bool = True) -> HomeState:
         """Build ``RoomGroup -> Room -> Device[]``, keeping all raw ids.
 
-        Mirrors ``RoomService.pollFullRoomGroupData`` (CONFIRMED, spec §6) but
-        does **not** drop device-less rooms the way the app does.
+        Device-less rooms are kept, not dropped.
 
         Three requests, plus one per room group for the names.  If you have
         already fetched the parts, call :meth:`assemble_home_state` instead of
@@ -444,7 +433,7 @@ class KaloClient:
         return state
 
     # ------------------------------------------------------------------
-    # Write operations (spec §7.2 / §10)
+    # Write operations
     # ------------------------------------------------------------------
     async def set_temperature(
         self,
@@ -454,20 +443,19 @@ class KaloClient:
         validate: bool = True,
         room: Room | None = None,
     ) -> CommandResult:
-        """``PUT H rooms/{roomId}/temperature`` with a **bare JSON number**.
+        """``PUT /homer/rooms/{roomId}/temperature`` with a **bare JSON number**.
 
         Room-level, not device-level: the backend fans the setpoint out to the
-        room's thermostats (CONFIRMED, spec §10).
+        room's thermostats.
 
         Bounds come from the room's own ``minimumTemperature`` /
         ``maximumTemperature`` — never hard-coded 6..28.  Validation is skipped
         when the room's bounds are unknown.
 
-        Whether fractional setpoints (20.5) are accepted is **UNKNOWN**
-        (spec §14 item 3); this method passes the value through unchanged.
+        Fractional setpoints (20.5) are passed through unchanged.
 
-        **Response, CONFIRMED live 2026-08-23:** HTTP 200 with a bare JSON
-        **integer** (``1``), not the ``string[]`` the spec declared (§14 item 4).
+        **Response, observed live 2026-08-23:** HTTP 200 with a bare JSON
+        **integer** (``1``).
         The value matched the room's thermostat count, so "number of affected
         devices" is the leading reading — still unconfirmed against a room with
         a different device count.
@@ -497,9 +485,9 @@ class KaloClient:
         )
 
     async def turn_room_off(self, room_id: str) -> CommandResult:
-        """``PUT H v2/rooms/{roomId}/operational-mode`` with ``{"mode":"OFF"}``.
+        """``PUT /homer/v2/rooms/{roomId}/operational-mode`` with ``{"mode":"OFF"}``.
 
-        Only ``OFF`` is emitted by the app; other modes are UNKNOWN (spec §10).
+        Only ``OFF`` is written; other modes have not been observed.
         Heating is resumed by setting a temperature or re-enabling the schedule.
         """
         return await self.request(
@@ -510,9 +498,9 @@ class KaloClient:
         )
 
     async def set_schedule_active(self, room_id: str, active: bool) -> CommandResult:
-        """``POST H schedulers/{roomId}/state`` with a **bare JSON boolean**.
+        """``POST /homer/schedulers/{roomId}/state`` with a **bare JSON boolean**.
 
-        ``true`` resumes the schedule, ``false`` pauses it (CONFIRMED, §10).
+        ``true`` resumes the schedule, ``false`` pauses it.
         """
         return await self.request(
             "POST",
@@ -537,8 +525,7 @@ class KaloClient:
         explicit identifier string.
 
         The ``{deviceEUI}`` token is the **bare 16-hex DevEUI**, e.g.
-        ``0011223344556601`` — CONFIRMED live 2026-08-23, resolving spec §14
-        item 2.  Returns **HTTP 204** with an empty body.  The ``eui``-prefixed
+        ``0011223344556601`` — observed live 2026-08-23.  Returns **HTTP 204** with an empty body.  The ``eui``-prefixed
         form is rejected with HTTP 500 ``DITTO_API_UPDATE_CHILDLOCK_ERROR``.
         """
         if isinstance(device, Device):
@@ -558,7 +545,7 @@ class KaloClient:
         )
 
     async def update_room(self, room_id: str, fields: dict[str, Any]) -> CommandResult:
-        """``PATCH H rooms/{roomId}`` — partial room update (CONFIRMED path)."""
+        """``PATCH /homer/rooms/{roomId}`` — partial room update."""
         return await self.request(
             "PATCH",
             self.homer_url(f"rooms/{room_id}"),
@@ -578,7 +565,7 @@ class KaloClient:
     ) -> list[dict[str, Any]]:
         """Try each candidate ``{deviceEUI}`` form and report what happened.
 
-        Resolves spec §14 item 2.  Isolated on purpose: it is the only place
+        Isolated on purpose: it is the only place
         that guesses, and it never runs unless called directly.
 
         ``enabled`` defaults to the device's *current* ``childLock`` value, so

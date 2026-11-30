@@ -84,7 +84,7 @@ async def test_window_open(
     entity_id: str,
     expected: str,
 ) -> None:
-    """``Room.isWindowOpen`` becomes a window binary sensor (task §21)."""
+    """``Room.isWindowOpen`` becomes a window binary sensor."""
     state = hass.states.get(entity_id)
     assert state.state == expected
     assert state.attributes["device_class"] == "window"
@@ -93,7 +93,7 @@ async def test_window_open(
 async def test_device_sensors_are_disabled_diagnostics(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """Device-reported values ship as disabled diagnostics (task §24)."""
+    """Device-reported values ship as disabled diagnostics."""
     registry = er.async_get(hass)
     serial = payloads.LIVING_ROOM_SERIAL.lower()
 

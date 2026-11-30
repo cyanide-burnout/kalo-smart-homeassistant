@@ -1,4 +1,4 @@
-"""Climate entity mapping and control (task §35)."""
+"""Climate entity mapping and control."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ async def test_state_mapping(
 async def test_target_is_the_room_not_the_device(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """Room 20.5 vs device 21.0: the climate target stays 20.5 (task §23).
+    """Room 20.5 vs device 21.0: the climate target stays 20.5.
 
     The device-reported value is still available, as a diagnostic sensor.
     """
@@ -186,8 +186,8 @@ async def test_manual_setpoint_pauses_the_schedule(
 ) -> None:
     """Setting a temperature is a manual hold, and HA reflects that.
 
-    The integration must never re-enable the schedule on the user's behalf
-    (task §16), so the only schedule write here is the backend's own.
+    The integration must never re-enable the schedule on the user's behalf,
+    so the only schedule write here is the backend's own.
     """
     assert hass.states.get("switch.bedroom_schedule").state == "on"
 

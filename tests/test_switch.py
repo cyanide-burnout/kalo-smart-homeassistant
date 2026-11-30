@@ -1,4 +1,4 @@
-"""Schedule, window-detection and child-lock switches (task §35)."""
+"""Schedule, window-detection and child-lock switches."""
 
 from __future__ import annotations
 
@@ -109,9 +109,8 @@ async def test_child_lock_uses_the_bare_dev_eui(
 ) -> None:
     """The path carries the bare 16-hex DevEUI, not the ``eui``-prefixed form.
 
-    The prefixed form is what the reverse-engineered spec guessed, and the
-    backend answers it with a 500 — which the mock reproduces, so a regression
-    fails loudly instead of silently.
+    The backend answers the prefixed form with a 500 — which the mock
+    reproduces, so a regression fails loudly instead of silently.
     """
     await _toggle(hass, CHILD_LOCK, turn_on)
 

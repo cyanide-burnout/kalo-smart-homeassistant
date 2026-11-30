@@ -66,8 +66,8 @@ ROOM_SENSORS: tuple[KaloRoomSensorDescription, ...] = (
 
 
 # Device-reported values are diagnostics, not controls: they lag the room and
-# exist mainly to watch cloud -> LoRaWAN convergence, so they ship disabled
-# (task §24).  No battery sensor is offered — the API never sends the field.
+# exist mainly to watch cloud -> LoRaWAN convergence, so they ship
+# disabled.  No battery sensor is offered — the API never sends the field.
 DEVICE_SENSORS: tuple[KaloDeviceSensorDescription, ...] = (
     KaloDeviceSensorDescription(
         key="device_temperature",

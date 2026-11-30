@@ -1,9 +1,9 @@
 """Diagnostics for KALO Smart.
 
-Everything that could identify the account or authorise a request is redacted
-(task §28).  What is left is the protocol shape, which is the reason this
-integration needs diagnostics at all: the API is undocumented and its payloads
-have already been observed to drift from the reverse-engineered spec.
+Everything that could identify the account or authorise a request is redacted.
+What is left is the protocol shape, which is the reason this integration needs
+diagnostics at all: the API is undocumented and its payloads can change without
+notice.
 """
 
 from __future__ import annotations

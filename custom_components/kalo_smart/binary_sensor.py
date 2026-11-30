@@ -26,7 +26,7 @@ async def async_setup_entry(
 
 
 class KaloWindowOpen(KaloRoomEntity, BinarySensorEntity):
-    """``Room.isWindowOpen`` (task §21).
+    """``Room.isWindowOpen``.
 
     This is the backend's own drop-in-temperature detection, not a contact
     sensor, so it only reflects what KALO believes about the room.

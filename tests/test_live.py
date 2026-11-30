@@ -5,8 +5,8 @@ Skipped unless you opt in twice: select the marker **and** provide credentials.
     KALO_EMAIL=... KALO_PASSWORD=... pytest tests/test_live.py -m live
 
 Nothing here writes.  No test in this repository changes a temperature, a
-schedule, a child lock or a window-detection setting on a live account (task
-§36) — verify writes by hand, diffing the room payload around each one.
+schedule, a child lock or a window-detection setting on a live account —
+verify writes by hand, diffing the room payload around each one.
 """
 
 from __future__ import annotations

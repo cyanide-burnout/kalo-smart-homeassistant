@@ -1,4 +1,4 @@
-"""How writes and refreshes interact (task §8, §9, §35).
+"""How writes and refreshes interact.
 
 The point of these tests is what the integration *does not* do: it must not
 turn a write into a standing fast-poll loop against someone else's cloud.

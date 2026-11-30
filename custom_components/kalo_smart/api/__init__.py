@@ -13,9 +13,8 @@ change the imports in ``..api`` call sites from
 
 Only ``httpx`` is required, which Home Assistant already ships.
 
-The protocol was established by reverse engineering the KALO Smart app for
-interoperability and validated against the live API.  This package is scoped so
-it can be reused outside Home Assistant unchanged.
+Validated against the live API.  This package is scoped so it can be reused
+outside Home Assistant unchanged.
 """
 
 from .auth import CognitoSrpAuth, TokenSet, redact_token

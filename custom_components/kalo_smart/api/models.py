@@ -1,6 +1,6 @@
 """Lightweight, tolerant models for the KALO Smart object model.
 
-Design rules (see task §15):
+Design rules:
 
 * known fields become typed attributes,
 * unknown fields are tolerated and kept in ``raw``,
@@ -93,7 +93,7 @@ class Room:
 
     ``maximum_target_temperature`` is the *effective room setpoint* the app's
     dial shows and writes — not an upper bound.  The bound is
-    ``maximum_temperature`` (CONFIRMED, spec §9).
+    ``maximum_temperature``.
     """
 
     id: str
@@ -154,7 +154,7 @@ class Device:
     """A device, usually an MClimate smart radiator thermostat.
 
     ``GET /homer/v2/devices``.  Only ``SMART_RADIATOR_THERMOSTAT`` is
-    controllable by the official app (CONFIRMED, spec §8).
+    controllable.
     """
 
     serial: str | None = None
@@ -206,9 +206,7 @@ class Device:
     def eui(self) -> str | None:
         """The ``eui<16hex>`` part of ``thingId``, if present.
 
-        ``thingId`` is ``io.beyonnex.connect:eui<16 hex>`` (CONFIRMED, §6).
-        Which token ``/devices/{deviceEUI}/childLock`` expects is UNKNOWN —
-        see :meth:`kalo_smart.client.KaloClient.probe_child_lock_identifier`.
+        ``thingId`` is ``io.beyonnex.connect:eui<16 hex>``.
         """
         if not self.thing_id or ":" not in self.thing_id:
             return None
@@ -226,10 +224,9 @@ class Device:
     def child_lock_identifier(self) -> str | None:
         """The ``{deviceEUI}`` token for ``/devices/{deviceEUI}/childLock``.
 
-        **CONFIRMED live 2026-08-23:** the backend expects the **bare 16-hex
+        **Observed live 2026-08-23:** the backend expects the **bare 16-hex
         DevEUI** (``0011223344556601``).  The ``eui``-prefixed form returns
-        HTTP 500 ``DITTO_API_UPDATE_CHILDLOCK_ERROR``.  This resolves spec §14
-        item 2, which listed the token form as UNKNOWN.
+        HTTP 500 ``DITTO_API_UPDATE_CHILDLOCK_ERROR``.
         """
         return self.dev_eui_hex
 
@@ -241,7 +238,7 @@ class Device:
         """
         candidates: list[tuple[str, str]] = []
         if self.dev_eui_hex:
-            candidates.append(("bare 16-hex DevEUI (CONFIRMED live)", self.dev_eui_hex))
+            candidates.append(("bare 16-hex DevEUI (observed live)", self.dev_eui_hex))
         if self.eui and self.eui != self.dev_eui_hex:
             candidates.append(("eui<hex> (from thingId)", self.eui))
         if self.thing_id:
@@ -269,8 +266,8 @@ class HomeState:
 
     Rooms whose ``roomGroupId`` matches no fetched group land in
     ``orphan_rooms``; devices whose ``roomId`` matches no room land in
-    ``orphan_devices``.  Nothing is silently dropped (unlike the app, which
-    discards device-less rooms — CONFIRMED, spec §6).
+    ``orphan_devices``.  Nothing is silently dropped, device-less rooms
+    included.
     """
 
     room_groups: list[RoomGroup] = field(default_factory=list)
