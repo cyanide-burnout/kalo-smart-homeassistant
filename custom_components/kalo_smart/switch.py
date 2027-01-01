@@ -59,24 +59,24 @@ class KaloAwaySwitch(KaloHomeEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         """True while the home's away profile is selected."""
-        group = self.group
+        group = self.room_group
         return group.is_away if group else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Whether the profile has reached every thermostat yet."""
-        group = self.group
+        group = self.room_group
         return {"in_sync": group.profile_in_sync} if group else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch the home to away."""
-        group = self.group
+        group = self.room_group
         if group is not None and not group.is_away:
             await self._async_set(group, True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Return the home to its schedule, only when it is away."""
-        group = self.group
+        group = self.room_group
         if group is not None and group.is_away:
             await self._async_set(group, False)
 

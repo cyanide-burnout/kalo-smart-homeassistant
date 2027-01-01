@@ -55,7 +55,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
     """A KALO room's thermostat."""
 
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = TARGET_TEMPERATURE_STEP
     # Only the two modes the API actually confirms.
     _attr_hvac_modes: ClassVar[list[HVACMode]] = [HVACMode.HEAT, HVACMode.OFF]
@@ -70,7 +70,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
         super().__init__(coordinator, room_id, "climate")
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """``Room.averageTemperature`` — the room-level measurement.
 
         A device-less room reports a flat ``0``, which is an absence of a
@@ -96,7 +96,7 @@ class KaloClimate(KaloRoomEntity, ClimateEntity):
         return value
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """``Room.maximumTargetTemperature`` — the cloud's desired setpoint.
 
         Never ``Device.targetTemperature``: the device-reported value lags the
