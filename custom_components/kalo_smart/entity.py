@@ -6,7 +6,8 @@ Three device shapes exist in the registry:
 * one device per **KALO room**, which carries every room-level entity — the
   backend controls temperature per room, not per thermostat;
 * one device per **physical thermostat**, attached to its room via
-  ``via_device``, carrying the child lock and the device-reported diagnostics.
+  ``via_device_id``, carrying the child lock and the device-reported
+  diagnostics.
 
 A room with no thermostat is normal and simply has no child device.
 """
@@ -17,7 +18,7 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import ApiError, Device, KaloError, RateLimitError, RoomGroup
@@ -79,7 +80,7 @@ class KaloHomeEntity(KaloEntity):
         self._group_id = group_id
         self._attr_unique_id = f"{DOMAIN}_{group_id}_{key}"
         group = coordinator.data.groups[group_id]
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, f"home_{group_id}")},
             name=group.display_name or group.user_device_name or "Home",
             manufacturer=MANUFACTURER,
@@ -87,7 +88,7 @@ class KaloHomeEntity(KaloEntity):
         )
 
     @property
-    def group(self) -> RoomGroup | None:
+    def room_group(self) -> RoomGroup | None:
         """The home's current snapshot, or ``None`` if it has disappeared."""
         return self.coordinator.data.groups.get(self._group_id)
 
@@ -108,7 +109,7 @@ class KaloRoomEntity(KaloEntity):
         self._room_id = room_id
         self._attr_unique_id = f"{DOMAIN}_{room_id}_{key}"
         room_data = coordinator.data.rooms[room_id]
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, f"room_{room_id}")},
             name=room_data.name,
             manufacturer=MANUFACTURER,
@@ -141,13 +142,17 @@ class KaloDeviceEntity(KaloRoomEntity):
         super().__init__(coordinator, room_id, key)
         self._serial = serial
         self._attr_unique_id = f"{DOMAIN}_{serial}_{key}"
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, f"device_{serial}")},
             # The API sends no manufacturer field, so none is claimed here.
             name=serial,
             model="Smart radiator thermostat",
             serial_number=serial,
-            via_device=(DOMAIN, f"room_{room_id}"),
+            via_device_id=dr.async_get_device_id_by_identifier(
+                coordinator.hass,
+                (DOMAIN, f"room_{room_id}"),
+                config_entry_id=coordinator.config_entry.entry_id,
+            ),
         )
 
     @property
